@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
   const caller = await callerResponse.json();
 
   const roleResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(caller.id)}&select=role`, {
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` }
+    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY }
   });
   const roleRows = roleResponse.ok ? await roleResponse.json() : [];
   if (roleRows[0]?.role !== 'boss') return json({ error: 'เฉพาะหัวหน้าเท่านั้นที่สร้างบัญชีได้' }, 403);
@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
   const email = `${username}@taskdesk.invalid`;
   const createResponse = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
+    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { username } })
   });
   const created = await createResponse.json().catch(() => ({}));
@@ -43,13 +43,13 @@ export async function onRequestPost({ request, env }) {
 
   const profileResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/profiles`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify({ id: created.id, username, display_name: displayName, role: 'employee' })
   });
   if (!profileResponse.ok) {
     await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${created.id}`, {
       method: 'DELETE',
-      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` }
+      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY }
     });
     return json({ error: 'สร้างโปรไฟล์ไม่สำเร็จ บัญชีที่สร้างไว้ถูกยกเลิกแล้ว' }, 500);
   }
