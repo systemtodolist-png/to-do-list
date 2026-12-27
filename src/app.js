@@ -163,7 +163,7 @@ async function renderBoss(view = 'tasks', message = '') {
       deleteSelected.disabled = true;
       deleteSelected.textContent = 'กำลังลบ…';
       const { error: deleteError } = await supabase.from('tasks').delete().in('id', selectedIds).not('dismissed_at', 'is', null);
-      await renderBoss('history', deleteError ? 'ลบงานไม่สำเร็จ กรุณาตรวจสอบนโยบายฐานข้อมูล' : `ลบงานที่เลือก ${selectedIds.length} รายการแล้ว`);
+      await renderBoss('history', deleteError ? `ลบงานไม่สำเร็จ (${deleteError.code || 'DB'}): ${deleteError.message}` : `ลบงานที่เลือก ${selectedIds.length} รายการแล้ว`);
     });
   }
 }
