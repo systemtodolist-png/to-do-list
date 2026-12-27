@@ -30,6 +30,7 @@ select setval('public.task_number_seq', greatest(coalesce((select max(task_numbe
 alter table public.tasks alter column task_number set default nextval('public.task_number_seq');
 alter table public.tasks alter column task_number set not null;
 create unique index if not exists tasks_task_number_unique on public.tasks (task_number);
+grant usage, select on sequence public.task_number_seq to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.tasks enable row level security;
