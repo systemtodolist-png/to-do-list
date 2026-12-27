@@ -23,6 +23,14 @@ create table if not exists public.tasks (
   dismissed_at timestamptz
 );
 
+create sequence if not exists public.task_number_seq minvalue 10000 maxvalue 99999 start with 10000;
+alter table public.tasks add column if not exists task_number integer;
+update public.tasks set task_number = nextval('public.task_number_seq') where task_number is null;
+select setval('public.task_number_seq', greatest(coalesce((select max(task_number) from public.tasks), 9999), 9999) + 1, false);
+alter table public.tasks alter column task_number set default nextval('public.task_number_seq');
+alter table public.tasks alter column task_number set not null;
+create unique index if not exists tasks_task_number_unique on public.tasks (task_number);
+
 alter table public.profiles enable row level security;
 alter table public.tasks enable row level security;
 
