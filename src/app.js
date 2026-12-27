@@ -71,15 +71,16 @@ async function renderBoss(view = 'tasks', message = '') {
   const dashboard = view === 'dashboard';
   const dismissed = view === 'history';
   let tasksQuery = supabase.from('tasks').select('id, title, description, due_date, created_at, dismissed_at, assigned_to').order(dismissed ? 'dismissed_at' : 'created_at', { ascending: false });
-  tasksQuery = dismissed ? tasksQuery.not('dismissed_at', 'is', null) : tasksQuery.is('dismissed_at', null);
+  if (dismissed) tasksQuery = tasksQuery.not('dismissed_at', 'is', null);
+  else if (!dashboard) tasksQuery = tasksQuery.is('dismissed_at', null);
   const [{ data: tasks = [], error }, { data: employees = [] }] = await Promise.all([
     tasksQuery,
     supabase.from('profiles').select('id, display_name').eq('role', 'employee').order('display_name')
   ]);
   const people = new Map((employees || []).map((person) => [person.id, person.display_name]));
-  const assignments = dashboard ? `<section class="task-section"><div class="section-heading"><h2>งานที่มอบหมายตามพนักงาน</h2><span>${employees.length} คน</span></div>${employees.length ? `<div class="boss-task-list">${employees.map((person) => {
+  const assignments = dashboard ? `<section class="task-section"><div class="section-heading"><h2>งานที่มอบหมายตามพนักงาน</h2><span>${employees.length} คน</span></div><div class="dashboard-filters"><label>ค้นหารหัสงาน<input id="dashboard-search" type="search" placeholder="กรอกรหัสงาน" /></label><label>พนักงาน<select id="dashboard-employee"><option value="">พนักงานทุกคน</option>${employees.map((person) => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join('')}</select></label><label>สถานะ<select id="dashboard-status"><option value="">ทุกสถานะ</option><option value="open">กำลังดำเนินการ</option><option value="closed">ปิดงานแล้ว</option></select></label></div>${employees.length ? `<div class="boss-task-list">${employees.map((person) => {
     const assignedTasks = (tasks || []).filter((task) => task.assigned_to === person.id);
-    return `<article class="boss-task"><div class="boss-task-main"><div class="task-card-top"><span class="assigned-label"><span class="tiny-avatar">${escapeHtml(person.display_name.slice(0, 1))}</span>${escapeHtml(person.display_name)}</span><span class="status-pill"><i></i>${assignedTasks.length} งานค้าง</span></div><h3>${assignedTasks.length ? assignedTasks.map((task) => escapeHtml(task.title)).join(' · ') : 'ยังไม่มีงานที่มอบหมาย'}</h3></div></article>`;
+    return `<article class="boss-task dashboard-person" data-person-id="${person.id}"><div class="boss-task-main"><div class="task-card-top"><span class="assigned-label"><span class="tiny-avatar">${escapeHtml(person.display_name.slice(0, 1))}</span>${escapeHtml(person.display_name)}</span><span class="status-pill"><i></i>${assignedTasks.filter((task) => !task.dismissed_at).length} งานค้าง</span></div>${assignedTasks.length ? assignedTasks.map((task) => `<div class="dashboard-assignment" data-task-id="${task.id.toLowerCase()}" data-task-short="task-${task.id.slice(0, 8).toLowerCase()}" data-task-status="${task.dismissed_at ? 'closed' : 'open'}"><span class="task-code">TASK-${task.id.toUpperCase()}</span><strong>${escapeHtml(task.title)}</strong><span class="status-pill ${task.dismissed_at ? 'closed' : ''}"><i></i>${task.dismissed_at ? 'ปิดงานแล้ว' : 'กำลังดำเนินการ'}</span></div>`).join('') : `<p class="dashboard-no-task">ยังไม่มีงานที่มอบหมาย</p>`}</div></article>`;
   }).join('')}</div>` : `<div class="empty-state"><h3>ยังไม่มีพนักงาน</h3><p>สร้างบัญชีพนักงานเพื่อเริ่มมอบหมายงาน</p></div>`}</section>` : '';
   const rows = (tasks || []).map((task) => `<article class="boss-task"><div class="boss-task-main"><div class="task-card-top"><span class="status-pill ${dismissed ? 'closed' : ''}"><i></i>${dismissed ? 'ปิดงานแล้ว' : 'กำลังดำเนินการ'}</span><span class="assigned-label"><span class="tiny-avatar">${escapeHtml((people.get(task.assigned_to) || '?').slice(0, 1))}</span>${escapeHtml(people.get(task.assigned_to) || 'ไม่พบชื่อพนักงาน')}</span></div><h3>${escapeHtml(task.title)}</h3><p>${escapeHtml(task.description || 'ไม่มีรายละเอียดเพิ่มเติม')}</p><div class="task-card-bottom"><span class="created-label">${task.due_date ? `กำหนด ${dateText(task.due_date)}` : 'ไม่กำหนดวัน'}</span>${dismissed ? `<span class="created-label">ปิดเมื่อ ${new Date(task.dismissed_at).toLocaleDateString('th-TH')}</span>` : ''}</div></div>${dismissed ? '' : `<button class="button dismiss-button" data-dismiss="${task.id}">ปิดงาน <span>✓</span></button>`}</article>`).join('');
   const taskBody = error ? `<div class="notice error">โหลดรายการงานไม่สำเร็จ กรุณาลองใหม่</div>` : tasks.length ? `<div class="boss-task-list">${rows}</div>` : `<div class="empty-state"><div class="empty-icon">${dismissed ? '◷' : '+'}</div><h3>${dismissed ? 'ยังไม่มีงานที่ปิดแล้ว' : 'ยังไม่มีงานที่มอบหมาย'}</h3><p>${dismissed ? 'งานที่หัวหน้าปิดจะปรากฏในหน้านี้' : 'สร้างงานแรกเพื่อเริ่มมอบหมายงานให้ทีม'}</p></div>`;
@@ -90,6 +91,27 @@ async function renderBoss(view = 'tasks', message = '') {
   document.querySelector('#create-form')?.addEventListener('submit', createTask);
   document.querySelector('#create-user-form')?.addEventListener('submit', createEmployee);
   document.querySelectorAll('[data-dismiss]').forEach((button) => button.addEventListener('click', () => dismissTask(button.dataset.dismiss)));
+  if (dashboard) {
+    const search = document.querySelector('#dashboard-search');
+    const employeeFilter = document.querySelector('#dashboard-employee');
+    const statusFilter = document.querySelector('#dashboard-status');
+    const filterAssignments = () => {
+      const query = search.value.trim().toLowerCase();
+      document.querySelectorAll('.dashboard-assignment').forEach((assignment) => {
+        const matchesId = !query || assignment.dataset.taskId.includes(query) || assignment.dataset.taskShort.includes(query);
+        const matchesEmployee = !employeeFilter.value || assignment.closest('.dashboard-person').dataset.personId === employeeFilter.value;
+        const matchesStatus = !statusFilter.value || assignment.dataset.taskStatus === statusFilter.value;
+        assignment.hidden = !(matchesId && matchesEmployee && matchesStatus);
+      });
+      document.querySelectorAll('.dashboard-person').forEach((person) => {
+        const hasVisibleTasks = person.querySelector('.dashboard-assignment:not([hidden])');
+        person.hidden = Boolean((employeeFilter.value && person.dataset.personId !== employeeFilter.value) || (query || statusFilter.value) && !hasVisibleTasks);
+      });
+    };
+    search.addEventListener('input', filterAssignments);
+    employeeFilter.addEventListener('change', filterAssignments);
+    statusFilter.addEventListener('change', filterAssignments);
+  }
 }
 
 async function createTask(event) {
