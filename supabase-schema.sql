@@ -70,5 +70,9 @@ on public.tasks for update to authenticated
 using ((select public.is_boss()))
 with check ((select public.is_boss()));
 
--- ไม่มี policy ลบงาน: เก็บรายการที่ปิดแล้วเป็นประวัติ
+-- หัวหน้าลบได้เฉพาะงานที่ปิดแล้ว
+drop policy if exists "tasks_delete_dismissed_boss_only" on public.tasks;
+create policy "tasks_delete_dismissed_boss_only"
+on public.tasks for delete to authenticated
+using ((select public.is_boss()) and dismissed_at is not null);
 
