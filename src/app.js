@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // ตั้งค่า URL และ anon key จาก Supabase ก่อนใช้งานจริง
-const SUPABASE_URL = 'ใส่_SUPABASE_URL_ที่นี่';
-const SUPABASE_ANON_KEY = 'ใส่_SUPABASE_ANON_KEY_ที่นี่';
+const SUPABASE_URL = 'https://keouxozbldubrddqrgog.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtlb3V4b3pibGR1YnJkZHFyZ29nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNTAyNDksImV4cCI6MjExMzkyNjI0OX0.qlIlKRemtXfxMOT2aMgUlzAEXS68rcjZfLC_t4iO_uo';
 const LOGIN_DOMAIN = 'taskdesk.invalid';
 const app = document.querySelector('#app');
 const configured = !SUPABASE_URL.startsWith('ใส่_') && !SUPABASE_ANON_KEY.startsWith('ใส่_');
